@@ -26,5 +26,5 @@ updates:
       include: scope
     labels:
       - dependencies
-      - npm
+      - bun
     open-pull-requests-limit: 10
