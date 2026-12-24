@@ -27,7 +27,7 @@ describe('sourcesFor', () => {
 describe('lastCommitDate', () => {
     test('returns an ISO 8601 date for a tracked path', () => {
         const date = lastCommitDate(['src/layouts']);
-        expect(date).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+        expect(date).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/);
         expect(Number.isNaN(Date.parse(date ?? ''))).toBe(false);
     });
 
