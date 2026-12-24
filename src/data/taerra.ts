@@ -44,10 +44,10 @@ export const project = {
     name: 'TAERRA',
     kicker: 'Live map for Paper and Fabric',
     standfirst: 'The whole world, in under three minutes.',
-    lede: 'A web map plugin for Paper servers, with a companion Fabric mod that brings the same map into the game. It reads the world straight from its region files, renders a top-down map and an isometric view from all four corners, and keeps both current while people play, without the server noticing it is there.',
+    lede: 'A live web map for Minecraft: a plugin on Paper servers, a mod on Fabric servers and in singleplayer, and the same mod brings the map into the game. It reads the world straight from its region files, renders a top-down map and an isometric view from all four corners, and keeps both current while people play, without the game noticing it is there.',
     status: 'Released in early access on Modrinth, plugin and mod alike, with the source public on GitHub. Still running live on Corpium, where it was proven under real players, real builds and real terrain.',
     closing:
-        'TAERRA is free for any server, it is on Modrinth, and it is still running live on Corpium. Open the map and try to break it.',
+        'TAERRA is free in singleplayer and on any server, it is on Modrinth, and it is still running live on Corpium. Open the map and try to break it.',
     mapUrl: 'https://map.corpium.net',
     downloadUrl: 'https://modrinth.com/project/taerra',
     icon: ['M10 6.6795H42L36 17.0718 44 30.9282 38 41.3205H6L12 30.9282 4 17.0718Z', 'M4 17.0718H36', 'M12 30.9282H44']
@@ -122,7 +122,7 @@ export const chapters: Chapter[] = [
         eyebrow: 'Live updates',
         title: 'Small, bounded, batched.',
         subtitle:
-            'When a block changes, a listener at MONITOR priority works out exactly which tiles could look different. Nothing else is touched, and nothing is drawn until the interval comes round.'
+            'When a block changes, TAERRA works out exactly which tiles could look different. Nothing else is touched, and nothing is drawn until the interval comes round.'
     },
     {
         id: 'writing',
@@ -160,18 +160,25 @@ export const chapters: Chapter[] = [
             'Some of the map is only for some people, which means knowing who is looking. That takes no accounts, no passwords and no e-mail addresses: a Minecraft account is the identity, and the login starts in game.'
     },
     {
+        id: 'platforms',
+        eyebrow: 'Platforms',
+        title: 'One core, two thin shells.',
+        subtitle:
+            'TAERRA began as a Paper plugin. The map now lives in a core of its own, and Paper and Fabric are thin layers around it: the same renderer, web server and commands run as a plugin on Paper, and as a mod on a Fabric server or in singleplayer.'
+    },
+    {
         id: 'ingame',
         eyebrow: 'In game',
         title: 'The map, in the game.',
         subtitle:
-            'A companion Fabric mod brings the server’s map into the client: a minimap, a full-screen world map and waypoints standing in the world. It renders nothing itself. It draws the tiles the server already made, through the same API the browser uses.'
+            'The Fabric mod also brings the map into the client: a minimap, a full-screen world map and waypoints standing in the world. Its screens render no terrain. They draw the tiles the server already made, through the same API the browser uses, and in singleplayer that server is the one inside the game.'
     },
     {
         id: 'colours',
         eyebrow: 'Colours',
         title: 'Taken from the game itself.',
         subtitle:
-            'The last piece runs before the plugin is even built. A small Python tool generates the block data from the vanilla client assets for the target version, and nothing in it is maintained by hand.'
+            'The last piece runs before TAERRA is even built. A small Python tool generates the block data from the vanilla client assets for the target version, and nothing in it is maintained by hand.'
     },
     {
         id: 'log',
@@ -184,7 +191,7 @@ export const chapters: Chapter[] = [
         eyebrow: 'Stack',
         title: 'One jar.',
         subtitle:
-            'The server side ships as a single plugin with an embedded web server. The tiles are plain files on disk, nothing else has to be running, and the mod is optional.'
+            'One jar for Paper, one for Fabric, each with the web server inside. The tiles are plain files on disk, nothing else has to be running, and players never need the mod to open the map.'
     }
 ];
 
@@ -208,7 +215,7 @@ export const benchmark = [
 export const figures: {measure: string; value: string | null; note: string}[] = [
     {measure: 'Top-down tile', value: null, note: '64 × 64 blocks'},
     {measure: 'Isometric tile', value: null, note: '256 × 256 px'},
-    {measure: 'Render threads', value: null, note: 'Half the cores by default'},
+    {measure: 'Render threads', value: null, note: 'Half the cores by default, a quarter in singleplayer'},
     {measure: 'Disk usage', value: null, note: 'For the benchmark world'},
     {measure: 'Main-thread cost', value: '~2 ms / tick', note: 'During live refresh; zero during full renders'}
 ];
@@ -275,7 +282,7 @@ export const refusals: Part[] = [
     {
         name: 'No realtime by default',
         kind: '15 min',
-        note: 'Changes are recorded instantly and rendered on an interval. A tile edited four hundred times in that window renders once.'
+        note: 'Changes are recorded instantly and rendered on an interval. A tile edited four hundred times in that window renders once. In singleplayer the interval is 30 seconds.'
     },
     {
         name: 'No accounts',
@@ -285,7 +292,7 @@ export const refusals: Part[] = [
     {
         name: 'No outside services',
         kind: 'One jar',
-        note: 'No external database, no CDN, no Folia for now. One jar with an embedded web server, and tiles as plain files on disk.'
+        note: 'No database required, no CDN, no Folia for now. One jar with an embedded web server, and tiles as plain files on disk. A host that limits disk space can keep them in MariaDB or MySQL instead, but nothing needs it.'
     }
 ];
 
@@ -311,7 +318,7 @@ export const lanes: Lane[] = [
     {
         name: 'Live refresh',
         stages: [
-            {name: 'Block events', measure: 'Tile maths', note: 'Only tiles that could look different.'},
+            {name: 'Block changes', measure: 'Tile maths', note: 'Only tiles that could look different.'},
             {name: 'Change buffer', measure: '15 min', note: 'Deduplicated: many edits, one render.'},
             {
                 name: 'Live lane',
@@ -354,6 +361,7 @@ export const collectFields: Snippet = {
     new FieldSelector(IntTag.TYPE, "xPos"),
     new FieldSelector(IntTag.TYPE, "zPos"),
     new FieldSelector(StringTag.TYPE, "Status"),
+    new FieldSelector(StringTag.TYPE, "status"),   // its name since 26.4
     new FieldSelector(IntTag.TYPE, "DataVersion"));
 NbtIo.parse(input, fields, NbtAccounter.create(64L << 20));`
 };
@@ -382,7 +390,7 @@ export const sections: Part[] = [
     {
         name: 'Biomes',
         kind: 'One at a time',
-        note: 'Unpacked per lookup, because the sampler only ever asks for one or two per column.'
+        note: 'Unpacked per lookup, because the sampler only ever asks for one or two per column. Since 26.4 the game stores one per block instead of one per 4 × 4 × 4 cell, and the reader handles both.'
     }
 ];
 
@@ -392,7 +400,7 @@ export const runs: Readout[] = [
     {label: 'Blocks per chunk', value: '98,304'},
     {label: 'Columns sampled', value: '256'},
     {label: 'Cached per chunk', value: '~19 KB'},
-    {label: 'For 8,192 chunks', value: '~160 MB'}
+    {label: 'Cache, share of the heap', value: '2%'}
 ];
 
 /**
@@ -684,7 +692,7 @@ export const liveSteps: Rule[] = [
     },
     {
         name: 'Catch what events miss',
-        rule: 'WorldEdit writes blocks without firing Bukkit events, so TAERRA wraps each edit session and records every column it touches with the lowest and highest y changed, handing them over once on the next tick. Plugins that write chunks directly report changes through the API, block by block or as a box, from any thread.'
+        rule: 'WorldEdit writes blocks past the usual path, so TAERRA wraps each edit session and records every column it touches with the lowest and highest y changed, handing them over once on the next tick. Plugins and mods that write chunks directly report changes through the API, block by block or as a box, from any thread.'
     },
     {
         name: 'Buffer and deduplicate',
@@ -692,7 +700,7 @@ export const liveSteps: Rule[] = [
     },
     {
         name: 'Snapshot from memory',
-        rule: 'The region file may not be saved yet, so changed chunks are captured on the main thread under a 2 ms budget, then sampled on a worker by the same sampler into the same cache. Chunks no longer loaded simply drop out and are read from disk later.'
+        rule: 'The region file may not be saved yet, so changed chunks are captured on the main thread under a 2 ms budget, then sampled on a worker by the same sampler into the same cache. A chunk on its way out of memory is still caught there, and one already gone is read back through the game’s own chunk storage, which knows about writes still waiting for the disk.'
     },
     {
         name: 'Wait out pre-generation',
@@ -723,7 +731,12 @@ export const writes: Part[] = [
     {
         name: 'Mark and sweep',
         kind: 'The filesystem',
-        note: 'That modified time is the garbage collector. After a full render, any tile older than the render’s start was not produced by it, belongs to terrain that no longer exists, and is deleted. No manifest, no database. If any region could not be read, the sweep is skipped.'
+        note: 'That modified time is the garbage collector. After a full render, any tile older than the render’s start was not produced by it, belongs to terrain that no longer exists, and is deleted. No manifest to keep. If any region could not be read, the sweep is skipped.'
+    },
+    {
+        name: 'Files or a database',
+        kind: 'MariaDB, MySQL',
+        note: 'Tiles are files by default, and can live in a database where disk space is the limit. Switching opens the new storage first, and only if that works does every tile move over in the background, while the map stays complete.'
     },
     {
         name: 'Client updates',
@@ -831,7 +844,7 @@ export const features: Part[] = [
     {
         name: 'Markers and layers',
         kind: 'Marker API',
-        note: 'WorldGuard regions, Towny towns, GriefPrevention claims, PlotSquared plots, vanilla and ChunkyBorder borders, spawn points, loaded chunks by load level, and waypoints, areas and lines in named groups: each a layer a viewer can switch, remembered per player in the browser and the mod alike. Other plugins add their own through a small public API, published to Maven Central with every Modrinth release, drawn on the ground they belong to, and markers from dynmap can be imported as waypoint groups.'
+        note: 'WorldGuard regions, Towny towns, GriefPrevention claims, PlotSquared plots, vanilla and ChunkyBorder borders, spawn points, loaded chunks by load level, and waypoints, areas and lines in named groups: each a layer a viewer can switch, remembered per player in the browser and the mod alike. Other plugins and mods add their own through a public API, published to Maven Central with every Modrinth release, drawn on the ground they belong to. A layer can stay hidden until a viewer has zoomed in far enough, and markers from dynmap can be imported as waypoint groups.'
     },
     {
         name: 'Drawn on the map',
@@ -839,9 +852,14 @@ export const features: Part[] = [
         note: 'Waypoints, areas and lines in named groups and colours, each with an optional description. Areas are traced from selected chunks or clicked point by point, and lines run straight or smooth.'
     },
     {
+        name: 'Icons',
+        kind: '8 × 8 pixels',
+        note: 'Every waypoint is a badge in its colour with an icon on it: one of 39 built in, one staff uploaded or drew pixel by pixel in the browser or the mod, or one another plugin or mod brought along.'
+    },
+    {
         name: 'Markers of your own',
         kind: 'Up to 100',
-        note: 'Every logged-in player can keep up to a hundred waypoints, areas and lines only they see, drawn as gems and dashed lines so they never pass for the server’s. A list sorts, filters and exports them to JSON, and a Last Death waypoint marks where they last died.'
+        note: 'Every logged-in player can keep up to a hundred waypoints, areas and lines only they see, drawn as gems, unless given an icon, and dashed lines, so they never pass for the server’s. A list sorts, filters and exports them to JSON, and a Last Death waypoint marks where they last died.'
     },
     {
         name: 'Search',
@@ -861,7 +879,7 @@ export const features: Part[] = [
     {
         name: 'Self-hosted',
         kind: 'EN / DE',
-        note: 'Fonts, icons and player heads are all served by the plugin itself, and the interface speaks English and German.'
+        note: 'Fonts, icons and player heads are all served by TAERRA itself, and the interface speaks English and German.'
     }
 ];
 
@@ -871,7 +889,7 @@ export const players =
 export const privacy: Rule[] = [
     {
         name: 'Hidden',
-        rule: 'Players in spectator mode, invisible or vanished players and anyone with taerra.hide do not appear at all, and neither does anyone inside fog the viewer has not lifted.'
+        rule: 'Invisible or vanished players and anyone with taerra.hide do not appear at all, and neither does anyone inside fog the viewer has not lifted.'
     },
     {
         name: 'Anonymous',
@@ -879,7 +897,7 @@ export const privacy: Rule[] = [
     },
     {
         name: 'Listed, not placed',
-        rule: 'A world can keep its players private: everyone sees who is in it, but only viewers with taerra.players.<world> see where.'
+        rule: 'A world can keep its players private: everyone sees who is in it, but only viewers with taerra.players.<world> see where. Players in spectator mode are listed too, without their world or position.'
     },
     {
         name: 'Staff',
@@ -900,7 +918,7 @@ export const login: Rule[] = [
     },
     {
         name: 'A thirty-day session',
-        rule: 'The code is exchanged for a 30-day session cookie: HttpOnly, SameSite=Strict, and Secure over HTTPS, including behind a reverse proxy.'
+        rule: 'The code is exchanged for a session cookie, good for 30 days unless the server sets another length, down to the closing of the browser: HttpOnly, SameSite=Strict, and Secure over HTTPS, including behind a reverse proxy.'
     },
     {
         name: 'A phone by QR code',
@@ -920,13 +938,13 @@ export const login: Rule[] = [
     },
     {
         name: 'No link for the mod',
-        rule: 'A connected client is already authenticated, so the mod needs no login. On join the server sends it a session over a plugin channel. That session lives in memory only, is never written to disk, and ends the moment the player leaves.'
+        rule: 'A connected client is already authenticated, so the mod needs no login. On join the server sends it a session over a custom channel. That session lives in memory only, is never written to disk, and ends the moment the player leaves.'
     }
 ];
 
 export const grants: string[] = [
-    'Bukkit cannot say what an offline player may do, and people browse the map offline all the time. So while a player with a web session is online, TAERRA checks the handful of permissions the map cares about once a second and keeps the result beside the session. Offline, their browser goes by that snapshot.',
-    'With LuckPerms installed the snapshot keeps up while they are offline too. A rank change for someone who is not online, including one synced from another server, is picked up from LuckPerms’ own events, collected for a second and loaded in one batch.',
+    'The server cannot say what an offline player may do, and people browse the map offline all the time. So while a player with a web session is online, TAERRA checks the handful of permissions the map cares about once a second and keeps the result beside the session. Offline, their browser goes by that snapshot.',
+    'With LuckPerms installed the snapshot keeps up while they are offline too. A rank change for someone who is not online, including one synced from another server, is picked up from LuckPerms’ own events, collected for a second and loaded in one batch. Without it, an operator who is de-opped while offline still loses everything on the map that only operators get.',
     'When a snapshot changes, every open connection that player has is re-checked at once. Remove a staff rank and within about a second their open tab loses the private worlds and layers, without a reload.',
     'Every world-specific endpoint, from tiles, fog layers and pick buffers to markers, players and avatars, passes the same check, and a private world answers exactly like one that does not exist: a plain 404.'
 ];
@@ -979,6 +997,124 @@ export const noPanel: string[] = [
     'Full renders start from the map or with /taerra render. The same command also exports a world as one PNG per view and rotation, stitched from the tiles on disk and streamed a row of tiles at a time, so even a whole world never has to fit in memory.'
 ];
 
+/* ---- Platforms ----------------------------------------------------------- */
+
+export const platformLines: Readout[] = [
+    {label: 'Core, lines of Java', value: '~30.7k'},
+    {label: 'Public API', value: '~2.2k'},
+    {label: 'Paper shell', value: '~1.6k'},
+    {label: 'Fabric shell', value: '~1.4k'}
+];
+
+export const platformCore: string[] = [
+    'As a plugin, TAERRA had Bukkit types running all through it. Moving it to Fabric meant deciding what a map really needs from the server around it, and the list is short: a main thread to run something on, a chunk to load, a permission to check, a player to teleport, a message to send. Those calls form one interface, and each side implements it.',
+    'Everything else is the core, written against Minecraft’s own classes: the sampler, both renderers, the queue, storage, fog, sessions, the web server and every command. There is no Fabric edition of the renderer to fall behind, because there is only one renderer.'
+];
+
+export const setups = [
+    {
+        measure: 'Runs as',
+        paper: 'A plugin',
+        fabric: 'A mod',
+        singleplayer: 'The same mod, on the server inside the game'
+    },
+    {
+        measure: 'Worlds on the map',
+        paper: 'Those staff enable',
+        fabric: 'Those staff enable',
+        singleplayer: 'Every dimension'
+    },
+    {measure: 'Changes drawn', paper: 'Every 15 min', fabric: 'Every 15 min', singleplayer: 'Every 30 s'},
+    {
+        measure: 'Render threads',
+        paper: 'Half the cores',
+        fabric: 'Half the cores',
+        singleplayer: 'A quarter of the cores'
+    },
+    {
+        measure: 'Hears a change from',
+        paper: 'Bukkit events',
+        fabric: 'A mixin',
+        singleplayer: 'A mixin'
+    },
+    {
+        measure: 'Permissions from',
+        paper: 'Any permissions plugin',
+        fabric: 'LuckPerms, or Fabric’s permission API',
+        singleplayer: 'Yours, but teleporting and seeing through fog need cheats'
+    },
+    {
+        measure: 'Open to',
+        paper: 'Everyone with a browser',
+        fabric: 'Everyone with a browser',
+        singleplayer: 'This computer'
+    }
+];
+
+export const mixin: Snippet = {
+    caption: 'Java / Every block change on Fabric',
+    code: `@Inject(method = "setBlockState", at = @At("RETURN"))
+private void taerra$changed(BlockPos position, BlockState state, int flags,
+    CallbackInfoReturnable<BlockState> result) {
+  BlockState before = result.getReturnValue();
+  if (before != null && this.level instanceof ServerLevel server) {
+    TaerraFabric.blockChanged(server, position, before, state);
+  }
+}`
+};
+
+export const shells: Part[] = [
+    {
+        name: 'Block changes',
+        kind: 'Events or a mixin',
+        note: 'Paper announces changes as events, and TAERRA listens to 27 kinds of them, from a placed block to a soaked sponge. Commands such as /fill and /clone are not among them, so those are wrapped. On Fabric one mixin where a chunk sets a block hears them all, whatever made the change, and collects them until the tick ends.'
+    },
+    {
+        name: 'Ticks',
+        kind: 'A clock of its own',
+        note: 'Fabric has no scheduler to borrow, so TAERRA brings a small one, driven from the server’s tick loop. It hooks in above the point where a paused game stops, so in singleplayer the map keeps updating behind the pause menu.'
+    },
+    {
+        name: 'Libraries',
+        kind: 'Fetched or bundled',
+        note: 'Paper downloads the libraries a plugin asks for on its first start. The mod carries them inside its own jar.'
+    },
+    {
+        name: 'Integrations',
+        kind: 'Shared where they can be',
+        note: 'World borders, Chunky, WorldEdit and LuckPerms go through the same code on both. The layers for WorldGuard, Towny, GriefPrevention and PlotSquared are for Paper only.'
+    },
+    {
+        name: 'One API',
+        kind: 'Plain Java',
+        note: 'The API names no type from Bukkit or Fabric: a world is its key, a player a UUID, a place three numbers. The same code adds layers, markers and icons on all three setups, and hears about discoveries, waypoints, logins and teleports, and can cancel a teleport.'
+    },
+    {
+        name: 'Blocks from other mods',
+        kind: 'A stand-in',
+        note: 'The generated data only knows vanilla blocks. Any other is drawn as a cube in the colour the game gives it on a paper map, which keeps holes out of the terrain but is not support yet.'
+    }
+];
+
+export const singleplayer: Rule[] = [
+    {
+        name: 'Nothing to set up',
+        rule: 'The first time a world is opened, every dimension goes on the map and a first render of everything explored so far is planned. The plan is written down, so quitting halfway does not lose it.'
+    },
+    {
+        name: 'Only this computer',
+        rule: 'The web server listens on 127.0.0.1. A website open in the same browser could still try to reach it, so a request must name the machine by its address or as localhost, and may not come from another origin. A domain pointed at localhost gets nothing either.'
+    },
+    {
+        name: 'A downloaded world stays contained',
+        rule: 'Settings live in the world’s folder, and people share worlds. Four settings could reach beyond the computer: the bind address, the public address, the storage type and the database host. They count only if they were set in this Minecraft installation, which keeps a record outside the world, and are reset otherwise.'
+    },
+    {
+        name: 'A port that is taken',
+        rule: 'When port 8100 is in use, TAERRA tries the nine after it and then lets the system pick a free one. The mod is told which, and /taerra login links to it.'
+    }
+];
+
 /* ---- In game ------------------------------------------------------------- */
 
 export const explored =
@@ -998,7 +1134,7 @@ export const inGame: Part[] = [
     {
         name: 'Waypoints in the world',
         kind: 'Labels',
-        note: 'Each waypoint stands where it is, with its name, its distance and the vanilla banner icon closest to its colour. Past ten blocks it holds a constant size on screen, out to the render distance. A key sets one where the player stands, and their own list filters, sorts, exports and imports them.'
+        note: 'Each waypoint stands where it is, with its icon, its name and its distance. Past ten blocks it holds a constant size on screen, out to the render distance. A key sets one where the player stands, and their own list filters, sorts, exports and imports them.'
     },
     {
         name: 'Navigation',
@@ -1011,7 +1147,7 @@ export const client: Part[] = [
     {
         name: 'Handshake',
         kind: 'taerra:web',
-        note: 'On join the plugin sends the map’s address and a session over a plugin channel. No link in chat, no setup. The message carries a protocol number, and a mod and plugin that disagree say which side needs the update instead of misreading each other.'
+        note: 'On join the server sends the map’s address and a session over a custom channel. No link in chat, no setup. The message carries a protocol number, and a mod and a server that disagree say which side needs the update instead of misreading each other.'
     },
     {
         name: 'Tiles',
@@ -1043,8 +1179,8 @@ export const client: Part[] = [
 /* ---- Colours ------------------------------------------------------------- */
 
 export const colourCounts: Readout[] = [
-    {label: 'Blocks in the data', value: '1,286'},
-    {label: 'Side unlike the top', value: '569'},
+    {label: 'Blocks in the data', value: '1,311'},
+    {label: 'Side unlike the top', value: '574'},
     {label: 'Voxel grid per model', value: '16³'},
     {label: 'Shape threshold', value: '0.25'}
 ];
@@ -1060,7 +1196,7 @@ export const colours: Part[] = [
     },
     {
         name: 'Top and side',
-        kind: '569 of 1,286',
+        kind: '574 of 1,311',
         note: 'Kept apart. Derive the side by darkening the top and a grass block renders as green dirt.'
     },
     {
@@ -1081,12 +1217,12 @@ export const colours: Part[] = [
     {
         name: 'Biome colormaps',
         kind: '6 coefficients',
-        note: 'The grass, foliage and dry-foliage gradients live in the client jar, which the server does not ship. Each is smooth, so the tool fits a quadratic surface per channel instead of bundling the image. It reproduces the original to within three levels of 255, and the plugin rebuilds the tables at startup and hands them to the game, so custom biomes are tinted correctly too.'
+        note: 'The grass, foliage and dry-foliage gradients live in the client jar, which the server does not ship. Each is smooth, so the tool fits a quadratic surface per channel instead of bundling the image. It reproduces the original to within three levels of 255, and TAERRA rebuilds the tables at startup and hands them to the game, so custom biomes are tinted correctly too.'
     },
     {
         name: 'Fail loudly',
         kind: 'Magenta',
-        note: 'A block missing from the data renders as a magenta cube, and at startup the data is cross-checked against the running server.'
+        note: 'A vanilla block missing from the data renders as a magenta cube, and at startup the data is cross-checked against the running server.'
     }
 ];
 
@@ -1133,8 +1269,12 @@ export const pending: Part[] = [
 
 export const stack = [
     {
+        layer: 'Core',
+        built: 'Java 25 against plain Minecraft 26.4.1, whose own classes read the NBT and region files; fastutil primitive collections, Caffeine for the tile and chunk caches, Jackson; SADU and the MariaDB driver for tiles in a database'
+    },
+    {
         layer: 'Plugin',
-        built: 'Java 25 and Paper 26.3, with paperweight userdev for the NBT and region-file internals; fastutil primitive collections, Caffeine for the tile and chunk caches, Jackson'
+        built: 'Paper 26.4.1 with paperweight userdev; libraries fetched by Paper’s own loader'
     },
     {
         layer: 'Web',
@@ -1150,10 +1290,10 @@ export const stack = [
     },
     {
         layer: 'Tooling',
-        built: 'Python and NumPy for the block data and colormaps; Python and headless Chrome for the branding images, rendered from real tiles; JUnit for the geometry, sampling, projection, overlay, pick-buffer, fog, region and settings logic'
+        built: 'Python and NumPy for the block data and colormaps; Python and headless Chrome for the branding images, rendered from real tiles; JUnit for the geometry, sampling, projection, overlay, pick-buffer, fog, region and settings logic; Testcontainers for the tile store, against real MariaDB and MySQL'
     },
     {
         layer: 'Integrations',
-        built: 'WorldGuard, Towny, GriefPrevention and PlotSquared as layers; vanilla and ChunkyBorder borders; Chunky pre-generation; WorldEdit edits and LuckPerms rank changes as they happen; marker import from dynmap; and a public API on Maven Central for markers, layers and block changes'
+        built: 'WorldGuard, Towny, GriefPrevention and PlotSquared as layers; vanilla and ChunkyBorder borders; Chunky pre-generation; WorldEdit edits and LuckPerms rank changes as they happen; vanished players; marker import from dynmap; and a public API on Maven Central for plugins and mods'
     }
 ];

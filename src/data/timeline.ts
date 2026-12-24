@@ -65,7 +65,7 @@ export const timeline: Milestone[] = [
     {
         year: '2026',
         title: 'TAERRA',
-        note: 'A web map that renders Corpium’s main world in under three minutes, now in early access with a Fabric mod for the map in game.',
+        note: 'A web map that renders Corpium’s main world in under three minutes, now in early access for Paper, Fabric and singleplayer.',
         track: 'TAERRA'
     },
     {

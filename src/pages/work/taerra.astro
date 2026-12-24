@@ -40,6 +40,7 @@ import {
     live,
     liveSteps,
     login,
+    mixin,
     motto,
     noPanel,
     nothingLost,
@@ -49,6 +50,8 @@ import {
     passes,
     pending,
     planes,
+    platformCore,
+    platformLines,
     players,
     privacy,
     project,
@@ -58,9 +61,12 @@ import {
     runs,
     scheduling,
     sections,
+    setups,
+    shells,
     skyline as skylineNote,
     shading,
     shortcuts,
+    singleplayer,
     stack,
     sun,
     swallow,
@@ -75,10 +81,10 @@ import {uid} from '../../utils/uid';
 
 const title = 'TAERRA - rendering a Minecraft world in under three minutes';
 const description =
-    'TAERRA: a web map plugin for Paper servers, with a Fabric mod that shows the same map in game. How it renders a 6,000-block world top-down and isometric from all four corners in under three minutes.';
+    'TAERRA: a live web map for Paper servers, Fabric servers and singleplayer, in the browser and in game. How it renders a 6,000-block world top-down and isometric from all four corners in under three minutes.';
 const socialImage = '/assets/images/og-taerra.png';
 const socialImageAlt =
-    'TAERRA, a web map for Paper: its icon in white hairline on black beside the word TAERRA, with a full render time of 2:21 for a 6,000-block radius listed below.';
+    'TAERRA, a web map for Paper and Fabric: its icon in white hairline on black beside the word TAERRA, with a full render time of 2:21 for a 6,000-block radius listed below.';
 const breadcrumb = [
     {name: 'Home', path: '/'},
     {name: project.name, path: '/work/taerra/'}
@@ -87,7 +93,7 @@ const entity = {
     type: 'CreativeWork',
     name: project.name,
     alternateName: `${project.name} Web Map`,
-    description: `${project.name} is a web map plugin for Paper servers and a companion Fabric mod: one renderer, two projections, four rotations, in the browser and in game.`,
+    description: `${project.name} is a live web map for Paper servers, Fabric servers and singleplayer: one renderer, two projections, four rotations, in the browser and in game.`,
     keywords: [
         'Minecraft web map',
         'Paper plugin',
@@ -423,7 +429,7 @@ const keyFields = key.map((field, i) => {
                     A region file stores 32 × 32 chunks, and its first 4 KiB is a table of 1,024 sector offsets. A zero
                     offset means the chunk was never generated. Planning a full render reads only those tables: for
                     Corpium’s main world, some 550 to 600 files and about 2.3 MB. Before a single chunk is decoded, the
-                    plugin knows exactly which tiles exist, and it never touches the ones that do not.
+                    renderer knows exactly which tiles exist, and it never touches the ones that do not.
                 </p>
             </div>
 
@@ -442,10 +448,11 @@ const keyFields = key.map((field, i) => {
                 </p>
                 <p>
                     Chunks still at a proto stage are dropped, so half-generated terrain at the edge of the world never
-                    reaches the map. Each chunk’s DataVersion picks the reader for its format, back to Minecraft 26.2,
-                    so a world upgraded in place renders without the game’s data fixers. Oversized chunks stored beside
-                    the region and every compression scheme the game supports go through the game’s own code, and a read
-                    that collides with the server writing the file reopens the region and tries once more.
+                    reaches the map. Each chunk’s DataVersion picks the reader for its format, back to Minecraft 1.18,
+                    and blocks renamed since then are looked up under their new names, so a world upgraded in place
+                    renders without the game’s data fixers. Oversized chunks stored beside the region and every
+                    compression scheme the game supports go through the game’s own code, and a read that collides with
+                    the server writing the file reopens the region and tries once more.
                 </p>
             </div>
 
@@ -1120,6 +1127,83 @@ const keyFields = key.map((field, i) => {
                 {noPanel.map((paragraph) => (
                     <p>{paragraph}</p>
                 ))}
+            </div>
+        </Chapter>
+
+        <Chapter {...chapter('platforms')}>
+            <dl class="readouts" data-reveal>
+                {platformLines.map((item) => (
+                    <div class="readout">
+                        <dt class="mono-label">{item.label}</dt>
+                        <dd class="readout-value">{item.value}</dd>
+                    </div>
+                ))}
+            </dl>
+
+            <div class="prose-block prose" data-reveal>
+                <h3 class="prose-head">What a map needs from a server</h3>
+                {platformCore.map((paragraph) => (
+                    <p>{paragraph}</p>
+                ))}
+            </div>
+
+            <div class="table-wrap" data-reveal>
+                <table class="spec-table">
+                    <caption class="mono-label">Three setups, by default</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Measure</th>
+                            <th scope="col">Paper server</th>
+                            <th scope="col">Fabric server</th>
+                            <th scope="col">Singleplayer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {setups.map((row) => (
+                            <tr>
+                                <td data-col="Measure">{row.measure}</td>
+                                <td data-col="Paper server">{row.paper}</td>
+                                <td data-col="Fabric server">{row.fabric}</td>
+                                <td data-col="Singleplayer">{row.singleplayer}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="block" data-reveal>
+                <p class="mono-label">Where the shells differ</p>
+                <dl class="part-list">
+                    {shells.map((part) => (
+                        <div class="part">
+                            <dt class="part-head">
+                                <span class="part-name">{part.name}</span>
+                                <span class="part-kind mono-label">{part.kind}</span>
+                            </dt>
+                            <dd class="part-note">{part.note}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+
+            <figure class="code" data-reveal>
+                <figcaption class="mono-label">{mixin.caption}</figcaption>
+                <pre><code>{mixin.code}</code></pre>
+            </figure>
+
+            <div class="block" data-reveal>
+                <p class="mono-label">In singleplayer / {pad(singleplayer.length)}</p>
+                <ol class="law-list">
+                    {singleplayer.map((rule, i) => (
+                        <li class="law">
+                            <p class="law-index">{pad(i + 1)}</p>
+                            <div class="law-body">
+                                <h3 class="law-name">{rule.name}</h3>
+                                <p class="law-rule prose">{rule.rule}</p>
+                            </div>
+                        </li>
+                    ))}
+                </ol>
             </div>
         </Chapter>
 
