@@ -14,7 +14,7 @@
     "check": "bun run format:check && bun run lint && astro check && bun test"
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "^0.9.12",
     "@astrojs/sitemap": "^3.7.8",
     "astro": "^7.5.2",
     "typescript": "^6.0.3"
